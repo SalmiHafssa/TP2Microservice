@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Gestion Étudiants</title>
+</head>
+<body>
+
+<h1>Gestion des Étudiants</h1>
+
+<h2 id="formTitle">Ajouter Étudiant</h2>
+
+<form id="studentForm">
+    <input type="hidden" id="id">
+
+    Nom : <input type="text" id="nom" required><br><br>
+    Prénom : <input type="text" id="prenom" required><br><br>
+    Email : <input type="email" id="email" required><br><br>
+    CNE : <input type="text" id="cne" required><br><br>
+    Date : <input type="date" id="dateNaissance"><br><br>
+
+    <button type="submit">Enregistrer</button>
+    <button type="button" onclick="resetForm()">Annuler</button>
+</form>
+
+<hr>
+
+<h2>Liste des Étudiants</h2>
+
+<p id="message" style="color:red;"></p>
+
+<table border="1" width="100%">
+    <thead>
+    <tr>
+        <th>ID</th><th>Nom</th><th>Prénom</th><th>Email</th><th>CNE</th><th>Date</th><th>Actions</th>
+    </tr>
+    </thead>
+    <tbody id="studentsTable"></tbody>
+</table>
+
+<script>
+    const BASE = "http://localhost:8081/etudiants";
+
+    // Charger la liste
+    function loadStudents() {
+        fetch(BASE + "/all")
+            .then(res => res.json())
+            .then(data => renderStudents(data))
+            .catch(() => {
+                document.getElementById("message").innerText = "Erreur : service indisponible";
+            });
+    }
+
+    // Affichage
+    function renderStudents(list) {
+        const tbody = document.getElementById("studentsTable");
+        tbody.innerHTML = "";
+
+        list.forEach(s => {
+            tbody.innerHTML += `
+                <tr>
+                    <td>${s.id}</td>
+                    <td>${s.nom}</td>
+                    <td>${s.prenom}</td>
+                    <td>${s.email}</td>
+                    <td>${s.cne}</td>
+                    <td>${s.dateNaissance}</td>
+                    <td>
+                        <button onclick="edit(${s.id})">Modifier</button>
+                        <button onclick="del(${s.id})">Supprimer</button>
+                    </td>
+                </tr>
+            `;
+        });
+    }
+
+    // Editer
+    function edit(id) {
+        fetch(BASE + "/" + id)
+            .then(res => res.json())
+            .then(s => {
+                document.getElementById("id").value = s.id;
+                document.getElementById("nom").value = s.nom;
+                document.getElementById("prenom").value = s.prenom;
+                document.getElementById("email").value = s.email;
+                document.getElementById("cne").value = s.cne;
+                document.getElementById("dateNaissance").value = s.dateNaissance;
+
+                document.getElementById("formTitle").innerText = "Modifier Étudiant";
+            });
+    }
+
+    // Supprimer
+    function del(id) {
+        fetch(BASE + "/" + id, { method: "DELETE" })
+            .then(() => loadStudents());
+    }
+
+    // Ajouter / Modifier
+    document.getElementById("studentForm").addEventListener("submit", event => {
+        event.preventDefault();
+
+        const id = document.getElementById("id").value;
+
+        const payload = {
+            nom: document.getElementById("nom").value,
+            prenom: document.getElementById("prenom").value,
+            email: document.getElementById("email").value,
+            cne: document.getElementById("cne").value,
+            dateNaissance: document.getElementById("dateNaissance").value || null
+        };
+
+        let url = BASE;
+        let method = "POST";
+
+        if (id) {
+            url = BASE + "/" + id;   // PUT
+            method = "PUT";
+        }
+
+        fetch(url, {
+            method: method,
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(payload)
+        })
+        .then(res => res.text())
+        .then(() => {
+            resetForm();
+            loadStudents();
+        });
+    });
+
+    // Reset
+    function resetForm() {
+        document.getElementById("id").value = "";
+        document.getElementById("nom").value = "";
+        document.getElementById("prenom").value = "";
+        document.getElementById("email").value = "";
+        document.getElementById("cne").value = "";
+        document.getElementById("dateNaissance").value = "";
+
+        document.getElementById("formTitle").innerText = "Ajouter Étudiant";
+    }
+
+    // Chargement initial
+    loadStudents();
+</script>
+
+</body>
+</html>
